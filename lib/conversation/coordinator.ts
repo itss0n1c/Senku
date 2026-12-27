@@ -2,8 +2,8 @@ import { Events, type Message, type SendableChannels, type Snowflake, type Typin
 import { createResponse, decideParticipation, updateConversationSummary } from '$agent/index.ts';
 import type { Senku } from '$bot/senku.ts';
 
-const QUIET_MS = 1_800;
-const TYPING_GRACE_MS = 4_000;
+const QUIET_MS = 900;
+const TYPING_GRACE_MS = 2_500;
 const HISTORY_LIMIT = 30;
 const ACTIVE_CONVERSATION_MS = 2 * 60_000;
 
@@ -44,6 +44,21 @@ export class ConversationCoordinator {
 	}
 
 	private async onMessage(message: Message) {
+		if (message.author.bot || !message.channel.isSendable()) return;
+		if (!message.content && message.attachments.size === 0) return;
+		if (!message.channel.isDMBased()) {
+			const mentioned = message.mentions.has(this.bot.self);
+			const named = /\bsenku\b/i.test(message.content);
+			const dedicatedChannel = message.channel.name === 'senku';
+			if (!mentioned && !named && !dedicatedChannel) return;
+			console.info('[conversation:message] server trigger accepted', {
+				messageId: message.id,
+				channelId: message.channelId,
+				mentioned,
+				named,
+				dedicatedChannel,
+			});
+		}
 		console.info('[conversation:message] received', {
 			messageId: message.id,
 			channelId: message.channelId,
@@ -54,36 +69,8 @@ export class ConversationCoordinator {
 			attachments: message.attachments.size,
 			sendable: message.channel.isSendable(),
 		});
-		if (message.author.bot || !message.channel.isSendable()) {
-			console.info('[conversation:message] ignored', {
-				messageId: message.id,
-				reason: message.author.bot ? 'bot author' : 'channel is not sendable',
-			});
-			return;
-		}
-		if (!message.content && message.attachments.size === 0) {
-			console.info('[conversation:message] ignored', { messageId: message.id, reason: 'empty message' });
-			return;
-		}
-		if (!message.channel.isDMBased()) {
-			const mentioned = message.mentions.has(this.bot.self);
-			const named = /\bsenku\b/i.test(message.content);
-			if (!mentioned && !named) {
-				console.info('[conversation:message] ignored', {
-					messageId: message.id,
-					channelId: message.channelId,
-					reason: 'Senku was not mentioned or named',
-				});
-				return;
-			}
-			console.info('[conversation:message] server trigger accepted', {
-				messageId: message.id,
-				channelId: message.channelId,
-				mentioned,
-				named,
-			});
-		}
 		const state = this.state(message.channelId);
+		state.typingUntil.delete(message.author.id);
 		state.lastHumanActivity = Date.now();
 		state.generation += 1;
 		if (state.activeRun) {
@@ -145,7 +132,8 @@ export class ConversationCoordinator {
 				channelId: channel.id,
 				userIds: [...state.typingUntil.keys()],
 			});
-			this.schedule(channel, state, TYPING_GRACE_MS);
+			const nextTypingExpiry = Math.min(...state.typingUntil.values());
+			this.schedule(channel, state, Math.max(0, nextTypingExpiry - Date.now()));
 			return;
 		}
 

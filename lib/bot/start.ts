@@ -9,7 +9,7 @@ export async function startSenku() {
 	await migrateDatabase();
 	console.info('[senku:start] database migrations ready');
 	console.info('[senku:start] connecting to Discord');
-	const bot = await new Senku().registerCommands(cmds).init(env.BOT_TOKEN);
+	const bot = await new Senku().registerGlobal(cmds).init(env.BOT_TOKEN);
 	const coordinator = new ConversationCoordinator(bot);
 	coordinator.start();
 	console.info('[senku:start] conversation coordinator listening');

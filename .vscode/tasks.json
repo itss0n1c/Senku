@@ -6,7 +6,7 @@
 			"type": "shell",
 			"command": "bun",
 			"args": [
-				"${workspaceFolder}/node_modules/@typescript/native/bin/tsc",
+				"${workspaceFolder}/node_modules/typescript/bin/tsc",
 				"--noEmit",
 				"--watch",
 				"--project",

@@ -10,18 +10,20 @@
 		"db:migrate": "drizzle-kit migrate"
 	},
 	"devDependencies": {
-		"@types/bun": "1.4.2",
-		"@typescript/native": "npm:typescript@7.0.2",
-		"drizzle-kit": "^0.31.10",
-		"typescript": "~6.0.0"
+		"@biomejs/biome": "2.6.12",
+		"@types/bun": "1.4.5",
+		"drizzle-kit": "0.31.11",
+		"typescript": "7.1.2",
+		"@types/pg": "8.23.1"
 	},
 	"dependencies": {
-		"@tanstack/ai": "^0.54.0",
-		"@tanstack/ai-openai": "^0.22.6",
-		"@warsam-e/echo": "7.4.2",
-		"arkenv": "0.12.3",
-		"arktype": "2.2.3",
-		"drizzle-orm": "^0.45.2",
-		"postgres": "^3.4.9"
+		"@arkenv/core": "1.0.4",
+		"@tanstack/ai": "1.16.0",
+		"@tanstack/ai-openai": "1.5.0",
+		"@warsam-e/echo": "8.0.0",
+		"arktype": "3.0.11",
+		"dotenv": "^18.0.10",
+		"drizzle-orm": "0.45.4",
+		"pg": "8.23.1"
 	}
 }

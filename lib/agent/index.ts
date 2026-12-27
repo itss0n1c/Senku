@@ -22,18 +22,20 @@ Return only JSON matching: {"action":"ignore"|"react"|"reply","reaction"?:string
 export async function decideParticipation(bot: Senku, messages: Message[], abortController: AbortController) {
 	const startedAt = performance.now();
 	console.info('[agent:decision] building conversation packet', { messageCount: messages.length });
-	const packet = await conversationPacket(bot, messages);
 	const latest = messages.at(-1);
-	const situation = latest ? situationalContext(latest, messages) : undefined;
+	if (!latest) throw new Error('Cannot decide participation for an empty conversation');
+	const packet = await conversationPacket(bot, messages);
+	const situation = situationalContext(latest, messages);
 	console.info('[agent:decision] calling DeepSeek', {
 		messageCount: packet.length,
-		latestMessageId: messages.at(-1)?.id,
+		latestMessageId: latest.id,
 	});
-	const text = await chat({
+	const { text } = await chat({
 		adapter: senkuModel,
 		messages: [{ role: 'user', content: JSON.stringify(packet) }],
 		systemPrompts: [participationPrompt, `Current situation: ${JSON.stringify(situation)}`],
 		stream: false,
+		threadId: latest.channelId,
 		abortController,
 	});
 	console.info('[agent:decision] raw response received', {
@@ -87,7 +89,7 @@ export async function createResponse(bot: Senku, messages: Message[], abortContr
 	});
 
 	console.info('[agent:response] calling DeepSeek', { channelId: latest.channelId, maxToolIterations: 10 });
-	const text = await chat({
+	const { text } = await chat({
 		adapter: senkuModel,
 		messages: modelContext,
 		systemPrompts: [
@@ -104,6 +106,7 @@ export async function createResponse(bot: Senku, messages: Message[], abortContr
 		stream: false,
 		agentLoopStrategy: maxIterations(10),
 		abortController,
+		threadId: latest.channelId,
 	});
 	console.info('[agent:response] raw response received', {
 		channelId: latest.channelId,
@@ -150,8 +153,9 @@ export async function updateConversationSummary(
 		hasExistingSummary: Boolean(existing),
 		recentMessages: messages.length,
 	});
-	const text = await chat({
+	const { text } = await chat({
 		adapter: senkuModel,
+		threadId: latest.channelId,
 		messages: [
 			{
 				role: 'user',

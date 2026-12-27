@@ -59,13 +59,13 @@ export function createMemoryTools(scope: MemoryScope) {
 	const recall = toolDefinition({
 		name: 'recall_memory',
 		description: 'Search only the durable memories permitted in the current conversation and audience.',
-		inputSchema: type({ query: 'string' }),
+		inputSchema: type({ 'query?': 'string' }),
 	}).server(async ({ query }) => {
 		console.info('[tool:recall_memory] started', { query, ...scope });
 		const results = await db
 			.select({ id: memories.id, content: memories.content, visibility: memories.scope, kind: memories.kind })
 			.from(memories)
-			.where(and(ilike(memories.content, `%${query}%`), accessibleMemory(scope)))
+			.where(and(query ? ilike(memories.content, `%${query}%`) : undefined, accessibleMemory(scope)))
 			.limit(10);
 		console.info('[tool:recall_memory] completed', { query, count: results.length });
 		return results;
